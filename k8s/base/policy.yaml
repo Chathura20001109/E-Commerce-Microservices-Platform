@@ -1,0 +1,87 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: user-service-pdb, namespace: ecommerce}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: user-service}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: product-service-pdb, namespace: ecommerce}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: product-service}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: order-service-pdb, namespace: ecommerce}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: order-service}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: api-gateway-pdb, namespace: ecommerce}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: api-gateway}}
+---
+# Default deny all ingress, then explicitly allow what's needed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny-ingress, namespace: ecommerce}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-gateway-ingress, namespace: ecommerce}
+spec:
+  podSelector:
+    matchLabels: {app: api-gateway}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from: []  # allowed from ingress controller / anywhere in cluster; tighten as needed
+      ports: [{port: 8000, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-internal-services, namespace: ecommerce}
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: [user-service, product-service, order-service]}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: api-gateway}}
+        - podSelector: {matchLabels: {app: order-service}}
+      ports: [{port: 8000, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-db-access, namespace: ecommerce}
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: [user-db, product-db, order-db]}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: user-service}}
+        - podSelector: {matchLabels: {app: product-service}}
+        - podSelector: {matchLabels: {app: order-service}}
+      ports: [{port: 5432, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-rabbitmq-access, namespace: ecommerce}
+spec:
+  podSelector: {matchLabels: {app: rabbitmq}}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: order-service}}
+        - podSelector: {matchLabels: {app: notification-service}}
+      ports: [{port: 5672, protocol: TCP}]

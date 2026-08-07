@@ -1,0 +1,134 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: user-db
+  namespace: ecommerce
+spec:
+  serviceName: user-db
+  replicas: 1
+  selector:
+    matchLabels: {app: user-db}
+  template:
+    metadata:
+      labels: {app: user-db}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - {name: POSTGRES_DB, value: users}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: db-credentials, key: POSTGRES_PASSWORD}}
+          ports: [{containerPort: 5432}]
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+          readinessProbe:
+            exec: {command: ["pg_isready", "-U", "postgres"]}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: user-db, namespace: ecommerce}
+spec:
+  clusterIP: None
+  selector: {app: user-db}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: product-db
+  namespace: ecommerce
+spec:
+  serviceName: product-db
+  replicas: 1
+  selector:
+    matchLabels: {app: product-db}
+  template:
+    metadata:
+      labels: {app: product-db}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - {name: POSTGRES_DB, value: products}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: db-credentials, key: POSTGRES_PASSWORD}}
+          ports: [{containerPort: 5432}]
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+          readinessProbe:
+            exec: {command: ["pg_isready", "-U", "postgres"]}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: product-db, namespace: ecommerce}
+spec:
+  clusterIP: None
+  selector: {app: product-db}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: order-db
+  namespace: ecommerce
+spec:
+  serviceName: order-db
+  replicas: 1
+  selector:
+    matchLabels: {app: order-db}
+  template:
+    metadata:
+      labels: {app: order-db}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - {name: POSTGRES_DB, value: orders}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: db-credentials, key: POSTGRES_PASSWORD}}
+          ports: [{containerPort: 5432}]
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+          readinessProbe:
+            exec: {command: ["pg_isready", "-U", "postgres"]}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: order-db, namespace: ecommerce}
+spec:
+  clusterIP: None
+  selector: {app: order-db}
+  ports: [{port: 5432}]

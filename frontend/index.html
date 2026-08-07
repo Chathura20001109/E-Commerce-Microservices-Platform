@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShopNest — Premium Shopping</title>
+  <meta name="description" content="ShopNest — discover thousands of products at the best prices. Fast delivery, easy returns."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+  <!-- Stripe.js -->
+  <script src="https://js.stripe.com/v3/"></script>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <span>🚚 Free delivery on orders above ₹499 &nbsp;|&nbsp; 🏷️ Use code <strong>WELCOME20</strong> for 20% off &nbsp;|&nbsp; 🔒 Secure Stripe payments</span>
+  </div>
+
+  <!-- NAVBAR -->
+  <header class="navbar" id="navbar">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#" onclick="showPage('home'); return false;">
+        <div class="brand-logo">S</div>
+        <div>
+          <div class="brand-name">ShopNest</div>
+          <div class="brand-tagline">Premium Shopping</div>
+        </div>
+      </a>
+
+      <!-- Search Bar -->
+      <div class="search-bar" id="search-bar-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Search for products, brands and more..." autocomplete="off" oninput="handleSearch(this.value)" onkeydown="if(event.key==='Enter') handleSearch(this.value)"/>
+        <button class="search-btn" id="search-btn" onclick="handleSearch(document.getElementById('search-input').value)">Search</button>
+      </div>
+
+      <div class="nav-actions">
+        <button class="nav-action-btn" onclick="toggleAuthModal()" id="auth-btn">
+          <span class="nav-action-icon">👤</span>
+          <div class="nav-action-text">
+            <span class="nav-action-label">Hello, Sign in</span>
+            <span class="nav-action-main" id="user-nav-label">Account &amp; Orders</span>
+          </div>
+        </button>
+        <button class="nav-action-btn wishlist-btn" onclick="showPage('wishlist')">
+          <span class="nav-action-icon">♡</span>
+          <div class="nav-action-text">
+            <span class="nav-action-label">Your</span>
+            <span class="nav-action-main">Wishlist <span class="nav-badge" id="wish-count">0</span></span>
+          </div>
+        </button>
+        <button class="nav-action-btn cart-nav-btn" onclick="openCart()">
+          <span class="nav-action-icon">🛒</span>
+          <div class="nav-action-text">
+            <span class="nav-action-label">Your</span>
+            <span class="nav-action-main">Cart <span class="nav-badge" id="cart-count">0</span></span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Category Nav -->
+    <nav class="cat-nav">
+      <div class="cat-nav-inner">
+        <button class="cat-btn active" data-cat="all"       onclick="filterCategory('all')">🏠 All</button>
+        <button class="cat-btn" data-cat="Electronics"      onclick="filterCategory('Electronics')">📱 Electronics</button>
+        <button class="cat-btn" data-cat="Fashion"          onclick="filterCategory('Fashion')">👗 Fashion</button>
+        <button class="cat-btn" data-cat="Home"             onclick="filterCategory('Home')">🛋️ Home &amp; Living</button>
+        <button class="cat-btn" data-cat="Beauty"           onclick="filterCategory('Beauty')">💄 Beauty</button>
+        <button class="cat-btn" data-cat="Sports"           onclick="filterCategory('Sports')">⚽ Sports</button>
+        <button class="cat-btn" data-cat="Books"            onclick="filterCategory('Books')">📚 Books</button>
+        <button class="cat-btn" data-cat="admin"            onclick="showPage('admin')">⚙️ Admin</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- AUTH MODAL -->
+  <div class="modal-backdrop" id="auth-backdrop" onclick="closeAuthModal(event)">
+    <div class="auth-modal" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closeAuthModalDirect()">✕</button>
+      <div class="auth-split">
+        <div class="auth-left">
+          <h2>Login &amp; enjoy exclusive benefits</h2>
+          <ul class="auth-perks">
+            <li>✔ Exclusive member deals</li>
+            <li>✔ Track all your orders</li>
+            <li>✔ Faster checkout</li>
+            <li>✔ Wishlist synced across devices</li>
+          </ul>
+          <div class="auth-promo-hint">
+            <div class="promo-hint-title">🏷️ Active Promo Codes</div>
+            <div class="promo-hint-codes">
+              <span class="ph-code">WELCOME20</span>
+              <span class="ph-desc">20% off on all orders</span>
+            </div>
+            <div class="promo-hint-codes">
+              <span class="ph-code">SAVE10</span>
+              <span class="ph-desc">10% off sitewide</span>
+            </div>
+            <div class="promo-hint-codes">
+              <span class="ph-code">FLAT150</span>
+              <span class="ph-desc">₹150 flat discount</span>
+            </div>
+          </div>
+        </div>
+        <div class="auth-right">
+          <div class="auth-tabs">
+            <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Login</button>
+            <button class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Register</button>
+          </div>
+          <div id="form-login">
+            <div class="field-group">
+              <label>Email Address</label>
+              <input type="email" id="l-email" placeholder="Enter your email"/>
+            </div>
+            <div class="field-group">
+              <label>Password</label>
+              <input type="password" id="l-pass" placeholder="Enter your password"/>
+            </div>
+            <button class="btn-cta full" id="btn-login" onclick="doLogin()">Login Securely →</button>
+            <p class="auth-note">New to ShopNest? <a onclick="switchAuthTab('register')">Create account</a></p>
+          </div>
+          <div id="form-register" style="display:none">
+            <div class="field-group">
+              <label>Full Name</label>
+              <input type="text" id="r-name" placeholder="Your full name"/>
+            </div>
+            <div class="field-group">
+              <label>Email Address</label>
+              <input type="email" id="r-email" placeholder="Enter your email"/>
+            </div>
+            <div class="field-group">
+              <label>Password</label>
+              <input type="password" id="r-pass" placeholder="Min 6 characters"/>
+            </div>
+            <button class="btn-cta full" id="btn-register" onclick="doRegister()">Create My Account →</button>
+            <p class="auth-note">Already a member? <a onclick="switchAuthTab('login')">Login here</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CART DRAWER -->
+  <div class="drawer-backdrop" id="cart-backdrop" onclick="closeCart()"></div>
+  <div class="cart-drawer" id="cart-drawer">
+    <div class="drawer-header">
+      <h3>My Cart <span id="cart-count-label" class="item-count"></span></h3>
+      <button class="drawer-close" onclick="closeCart()">✕</button>
+    </div>
+    <div class="drawer-body" id="cart-body">
+      <div class="empty-cart">
+        <div class="empty-cart-icon">🛒</div>
+        <p>Your cart is empty</p>
+        <button class="btn-cta" onclick="closeCart()">Continue Shopping</button>
+      </div>
+    </div>
+    <div class="drawer-footer" id="cart-footer" style="display:none">
+      <!-- Promo Code -->
+      <div class="promo-section">
+        <div class="promo-header">
+          <span class="promo-label">🏷️ Promo Code</span>
+          <span class="promo-avail" onclick="showPromoCodes()">View codes</span>
+        </div>
+        <div class="promo-input-row" id="promo-input-row">
+          <input type="text" id="promo-input" placeholder="Enter promo code" maxlength="20" style="text-transform:uppercase"/>
+          <button class="btn-apply" onclick="applyPromo()">Apply</button>
+        </div>
+        <div class="promo-status" id="promo-status"></div>
+      </div>
+
+      <!-- Price Summary -->
+      <div class="price-summary">
+        <div class="price-row"><span>Subtotal</span><span id="cart-subtotal">₹0</span></div>
+        <div class="price-row discount-row" id="discount-row" style="display:none">
+          <span>Discount (<span id="promo-applied-code"></span>)</span>
+          <span class="discount-val" id="discount-val">-₹0</span>
+        </div>
+        <div class="price-row"><span>Delivery</span><span class="free-tag">FREE</span></div>
+        <div class="price-row total"><span>Total</span><span id="cart-total">₹0</span></div>
+      </div>
+      <button class="btn-cta full" id="checkout-btn" onclick="openPaymentModal()">Proceed to Checkout →</button>
+    </div>
+  </div>
+
+  <!-- PROMO CODES POPUP -->
+  <div class="modal-backdrop" id="promo-modal" onclick="this.classList.remove('open')">
+    <div class="promo-popup" onclick="event.stopPropagation()">
+      <div class="promo-popup-header">
+        <h3>🏷️ Available Promo Codes</h3>
+        <button class="modal-close" onclick="document.getElementById('promo-modal').classList.remove('open')">✕</button>
+      </div>
+      <div class="promo-list">
+        <div class="promo-card-item" onclick="fillPromo('WELCOME20')">
+          <div class="pc-left">
+            <div class="pc-code">WELCOME20</div>
+            <div class="pc-desc">20% off on all products</div>
+            <div class="pc-min">No minimum order</div>
+          </div>
+          <button class="pc-apply-btn">TAP TO APPLY</button>
+        </div>
+        <div class="promo-card-item" onclick="fillPromo('SAVE10')">
+          <div class="pc-left">
+            <div class="pc-code">SAVE10</div>
+            <div class="pc-desc">10% off sitewide</div>
+            <div class="pc-min">Min order ₹999</div>
+          </div>
+          <button class="pc-apply-btn">TAP TO APPLY</button>
+        </div>
+        <div class="promo-card-item" onclick="fillPromo('FLAT150')">
+          <div class="pc-left">
+            <div class="pc-code">FLAT150</div>
+            <div class="pc-desc">₹150 flat off</div>
+            <div class="pc-min">Min order ₹1,499</div>
+          </div>
+          <button class="pc-apply-btn">TAP TO APPLY</button>
+        </div>
+        <div class="promo-card-item" onclick="fillPromo('SHOPNEST50')">
+          <div class="pc-left">
+            <div class="pc-code">SHOPNEST50</div>
+            <div class="pc-desc">Mega Sale — 50% off!</div>
+            <div class="pc-min">Min order ₹4,999</div>
+          </div>
+          <button class="pc-apply-btn">TAP TO APPLY</button>
+        </div>
+        <div class="promo-card-item" onclick="fillPromo('NEWUSER30')">
+          <div class="pc-left">
+            <div class="pc-code">NEWUSER30</div>
+            <div class="pc-desc">New user — 30% off first order</div>
+            <div class="pc-min">For new accounts only</div>
+          </div>
+          <button class="pc-apply-btn">TAP TO APPLY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAYMENT MODAL -->
+  <div class="modal-backdrop" id="payment-modal">
+    <div class="payment-modal-box" onclick="event.stopPropagation()">
+      <div class="payment-modal-left">
+        <h3>Order Summary</h3>
+        <div id="payment-order-items" class="payment-items-list"></div>
+        <div class="payment-totals" id="payment-totals"></div>
+        <div class="payment-secure-badge">
+          <span>🔒</span>
+          <div>
+            <strong>Secure Checkout</strong>
+            <p>256-bit SSL encryption</p>
+          </div>
+        </div>
+      </div>
+      <div class="payment-modal-right">
+        <div class="payment-modal-header">
+          <h3>Payment Details</h3>
+          <button class="modal-close" style="position:relative;top:0;right:0;" onclick="closePaymentModal()">✕</button>
+        </div>
+
+        <!-- Billing Info -->
+        <div class="field-group">
+          <label>Full Name on Card</label>
+          <input type="text" id="pay-name" placeholder="John Doe"/>
+        </div>
+        <div class="field-group">
+          <label>Email</label>
+          <input type="email" id="pay-email" placeholder="you@example.com"/>
+        </div>
+        <div class="field-group">
+          <label>Phone Number</label>
+          <input type="tel" id="pay-phone" placeholder="+91 9876543210"/>
+        </div>
+
+        <!-- Stripe Card Element -->
+        <div class="field-group">
+          <label>Card Details</label>
+          <div id="stripe-card-element" class="stripe-card-box"></div>
+          <div id="stripe-card-error" class="stripe-error"></div>
+        </div>
+
+        <!-- Test Card Info -->
+        <div class="test-card-hint">
+          <span class="test-badge">TEST MODE</span>
+          Use test card: <strong>4242 4242 4242 4242</strong>, any future date, any CVC
+        </div>
+
+        <button class="btn-pay" id="pay-btn" onclick="processPayment()">
+          <span>🔒 Pay</span>
+          <span id="pay-amount-label">₹0</span>
+        </button>
+
+        <div class="payment-methods-row">
+          <span>We accept:</span>
+          <span class="pm-icon">💳</span>
+          <span class="pm-icon">🏦</span>
+          <span class="pm-icon">📱</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDER SUCCESS MODAL -->
+  <div class="modal-backdrop" id="success-modal">
+    <div class="success-box" onclick="event.stopPropagation()">
+      <div class="success-icon-wrap">
+        <div class="success-circle">✓</div>
+      </div>
+      <h2>Order Placed! 🎉</h2>
+      <p id="success-msg">Your payment was successful and your order has been confirmed.</p>
+      <div id="success-order-ids" class="success-order-ids"></div>
+      <div class="success-actions">
+        <button class="btn-cta" onclick="closeSuccessModal(); showPage('orders')">Track Orders →</button>
+        <button class="btn-outline" onclick="closeSuccessModal(); showPage('home')">Continue Shopping</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGES -->
+  <main id="main">
+
+    <!-- HOME PAGE -->
+    <div id="page-home" class="page active">
+
+      <!-- Hero Banner -->
+      <section class="hero-banner">
+        <div class="hero-content">
+          <div class="hero-badge">🔥 Limited Time Offer</div>
+          <h1 class="hero-title">Up to <span class="hero-highlight">70% OFF</span><br/>on Top Brands</h1>
+          <p class="hero-sub">Shop the biggest sale of the year. New deals every hour.</p>
+          <div class="hero-btns">
+            <button class="btn-cta" onclick="document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">Shop Now →</button>
+            <button class="btn-outline-white" onclick="filterCategory('Electronics')">Explore Electronics</button>
+          </div>
+          <div class="hero-trust">
+            <span>✅ Genuine Products</span>
+            <span>🚚 Fast Delivery</span>
+            <span>🔒 Secure Checkout</span>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-float-card c1">📱<br/><small>Smartphones</small></div>
+          <div class="hero-float-card c2">👟<br/><small>Footwear</small></div>
+          <div class="hero-float-card c3">⌚<br/><small>Watches</small></div>
+          <div class="hero-float-card c4">🎧<br/><small>Audio</small></div>
+          <div class="hero-circle"></div>
+        </div>
+      </section>
+
+      <!-- Quick Categories -->
+      <section class="quick-cats">
+        <div class="container">
+          <div class="section-title-row">
+            <h2 class="section-title">Shop by Category</h2>
+          </div>
+          <div class="quick-cats-grid">
+            <div class="quick-cat-card" onclick="filterCategory('Electronics')"><div class="qc-icon">📱</div><span>Electronics</span></div>
+            <div class="quick-cat-card" onclick="filterCategory('Fashion')"><div class="qc-icon">👗</div><span>Fashion</span></div>
+            <div class="quick-cat-card" onclick="filterCategory('Home')"><div class="qc-icon">🛋️</div><span>Home &amp; Living</span></div>
+            <div class="quick-cat-card" onclick="filterCategory('Beauty')"><div class="qc-icon">💄</div><span>Beauty</span></div>
+            <div class="quick-cat-card" onclick="filterCategory('Sports')"><div class="qc-icon">⚽</div><span>Sports</span></div>
+            <div class="quick-cat-card" onclick="filterCategory('Books')"><div class="qc-icon">📚</div><span>Books</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Promo Banners -->
+      <section class="promo-banners">
+        <div class="container">
+          <div class="promo-grid">
+            <div class="promo-card promo-blue" onclick="filterCategory('Electronics')">
+              <div class="promo-text">
+                <div class="promo-tag">Best Deals</div>
+                <h3>Electronics Sale</h3>
+                <p>Up to 50% off on top brands</p>
+                <button class="promo-btn">Shop Now →</button>
+              </div>
+              <div class="promo-emoji">📱</div>
+            </div>
+            <div class="promo-card promo-orange" onclick="filterCategory('Fashion')">
+              <div class="promo-text">
+                <div class="promo-tag">New Arrivals</div>
+                <h3>Fashion Trends</h3>
+                <p>Latest styles at great prices</p>
+                <button class="promo-btn">Explore →</button>
+              </div>
+              <div class="promo-emoji">👗</div>
+            </div>
+            <div class="promo-card promo-green" onclick="filterCategory('Home')">
+              <div class="promo-text">
+                <div class="promo-tag">Home Refresh</div>
+                <h3>Home &amp; Living</h3>
+                <p>Transform your space today</p>
+                <button class="promo-btn">Discover →</button>
+              </div>
+              <div class="promo-emoji">🛋️</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Products Section -->
+      <section class="products-section" id="products-section">
+        <div class="container">
+          <div class="section-title-row">
+            <h2 class="section-title" id="products-heading">All Products</h2>
+            <div class="sort-row">
+              <label>Sort by:</label>
+              <select id="sort-select" onchange="sortProducts(this.value)">
+                <option value="default">Relevance</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="name">Name A-Z</option>
+              </select>
+              <button class="btn-refresh" onclick="loadProducts()" title="Refresh">🔄</button>
+            </div>
+          </div>
+          <div id="search-results-bar" class="search-results-bar" style="display:none"></div>
+          <div class="products-grid" id="products-grid">
+            <div class="grid-loading">
+              <div class="sk-grid">
+                <div class="sk-card"></div><div class="sk-card"></div>
+                <div class="sk-card"></div><div class="sk-card"></div>
+                <div class="sk-card"></div><div class="sk-card"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /page-home -->
+
+    <!-- ORDERS PAGE -->
+    <div id="page-orders" class="page">
+      <div class="container page-inner">
+        <div class="page-hero orders-hero">
+          <h2>📦 My Orders</h2>
+          <p>Track and manage all your orders</p>
+          <button class="btn-outline" onclick="loadOrders()">🔄 Refresh</button>
+        </div>
+        <div id="orders-content"></div>
+      </div>
+    </div>
+
+    <!-- WISHLIST PAGE -->
+    <div id="page-wishlist" class="page">
+      <div class="container page-inner">
+        <div class="page-hero">
+          <h2>♡ My Wishlist</h2>
+          <p>Items you've saved for later</p>
+        </div>
+        <div class="products-grid" id="wishlist-grid"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN PAGE -->
+    <div id="page-admin" class="page">
+      <div class="container page-inner">
+        <div class="page-hero admin-hero">
+          <h2>⚙️ Admin Panel</h2>
+          <p>Manage products, orders, and system health</p>
+        </div>
+        <div class="admin-layout">
+
+          <!-- Add Product -->
+          <div class="admin-box">
+            <div class="admin-box-header">
+              <span class="admin-box-icon">➕</span>
+              <h3>Add New Product</h3>
+            </div>
+            <div class="field-group">
+              <label>Product Name *</label>
+              <input type="text" id="p-name" placeholder="e.g. Sony WH-1000XM5 Headphones"/>
+            </div>
+            <div class="field-group">
+              <label>Description</label>
+              <textarea id="p-desc" rows="3" placeholder="Brief product description..."></textarea>
+            </div>
+            <div class="field-row">
+              <div class="field-group">
+                <label>Price (₹) *</label>
+                <input type="number" id="p-price" placeholder="999" min="0" step="0.01"/>
+              </div>
+              <div class="field-group">
+                <label>Stock *</label>
+                <input type="number" id="p-stock" placeholder="50" min="0"/>
+              </div>
+            </div>
+            <button class="btn-cta full" id="btn-add-product" onclick="addProduct()">Add Product to Store</button>
+            <div class="seed-divider"><span>or</span></div>
+            <button class="btn-seed" id="btn-seed" onclick="seedProducts()">🌱 Seed 24 Sample Products</button>
+          </div>
+
+          <!-- System Status -->
+          <div class="admin-box">
+            <div class="admin-box-header">
+              <span class="admin-box-icon">🩺</span>
+              <h3>System Health</h3>
+            </div>
+            <div id="health-list" class="health-list">
+              <div class="health-checking">Checking all services…</div>
+            </div>
+            <button class="btn-outline" onclick="checkHealth()" style="margin-top:1rem;width:100%">🔄 Re-check Status</button>
+          </div>
+
+          <!-- All Orders Table -->
+          <div class="admin-box full-width">
+            <div class="admin-box-header">
+              <span class="admin-box-icon">📋</span>
+              <h3>All Orders</h3>
+              <button class="btn-outline sm" onclick="adminLoadOrders()">Load</button>
+            </div>
+            <div id="admin-orders-table"><p class="muted-text">Click Load to fetch all orders.</p></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">🛍️ ShopNest</div>
+          <p class="footer-desc">Your trusted ecommerce destination for premium products at the best prices.</p>
+        </div>
+        <div>
+          <h4>Quick Links</h4>
+          <ul>
+            <li><a onclick="showPage('home')">Home</a></li>
+            <li><a onclick="filterCategory('Electronics')">Electronics</a></li>
+            <li><a onclick="filterCategory('Fashion')">Fashion</a></li>
+            <li><a onclick="showPage('orders')">My Orders</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Support</h4>
+          <ul>
+            <li><a href="#">Help Center</a></li>
+            <li><a href="#">Track Order</a></li>
+            <li><a href="#">Returns</a></li>
+            <li><a href="#">Contact Us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>We Accept</h4>
+          <div class="payment-badges">
+            <span class="pay-badge">💳 Visa/MC</span>
+            <span class="pay-badge">📱 UPI</span>
+            <span class="pay-badge">🏦 NetBanking</span>
+            <span class="pay-badge">💰 COD</span>
+          </div>
+          <div class="stripe-badge">Powered by <strong>Stripe</strong> 🔒</div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 ShopNest. All rights reserved.</span>
+        <span>Made with ❤️ for Indian shoppers</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

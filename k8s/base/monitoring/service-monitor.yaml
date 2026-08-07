@@ -1,0 +1,34 @@
+# Monitoring (Prometheus + Grafana) - reference setup
+#
+# This assumes kube-prometheus-stack is installed via Helm:
+#   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+#   helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace
+#
+# For actual metrics scraping, each FastAPI service should expose /metrics
+# (add `prometheus-fastapi-instrumentator` to requirements.txt and instrument
+# the app - not included by default here to keep the base services minimal).
+# Once that's added, this ServiceMonitor will pick up all five services.
+
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ecommerce-services
+  namespace: ecommerce
+  labels:
+    release: monitoring   # must match the label the kube-prometheus-stack release selects on
+spec:
+  namespaceSelector:
+    matchNames: ["ecommerce"]
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - user-service
+          - product-service
+          - order-service
+          - api-gateway
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - config.yaml
+  - databases/postgres.yaml
+  - rabbitmq/rabbitmq.yaml
+  - user-service/deployment.yaml
+  - product-service/deployment.yaml
+  - order-service/deployment.yaml
+  - notification-service/deployment.yaml
+  - api-gateway/deployment.yaml
+  - ingress.yaml
+  - policy.yaml
